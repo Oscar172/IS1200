@@ -17,58 +17,68 @@ extern int nextprime( int );
 int mytime = 0x5957; // starts at 00:59:57
 char textstring[] = "text, more text, and even more text!";
 
+/* Increases the clock with 1 second and takes care of the transition to the next minute or hour */ 
 void update_time(void)
 {
-  //Reads minutes and hours from mytime.
+  // Shift right by 12 bits to move the minutes tens digit to the right.
+  // Keep only that digit with & 0xF. For 0x005957, the result is 5.
+  // Shift right by 8 bits to move the minutes ones digit to the right.
+  // Keep only that digit with & 0xF. For 0x005957, the result is 9.
+  // Calculate 5 * 10 + 9, so minutes becomes 59.
   int minutes = ((mytime >> 12) & 0xF) * 10 + ((mytime >> 8) & 0xF);
 
+  // The same as minutes but digits is 1 byte (8 bits) more to the left.
   int hours = ((mytime >> 20) & 0xF) * 10 + ((mytime >> 16) & 0xF);
 
-  tick(&mytime); //tick(&mytime);
+  // Pass the address of mytime so tick can increment its seconds.
+  tick(&mytime);
 
-  //Tick resets mytime when seconds > 59.
+  // Tick sets all mytime to 0 when the seconds pass 59.
   if (mytime == 0) {
     minutes++;
 
+    // After minute 59, start at minute 00 and increase the hour by 1.
     if (minutes == 60) {
       minutes = 0;
-      hours = (hours + 1) % 100;
+      hours = (hours + 1) % 24; // After hour 24, start at 00.
     }
 
-    // Store hours and minutes; seconds are now 00.
+    // Split hours and minutes into tens and ones, then place each digit,
+    // in mytime. The two seconds digits stay at 00.    
     mytime = ((hours / 10) << 20) | ((hours % 10) << 16) | ((minutes / 10) << 12) | ((minutes % 10) << 8);
   }
 }
 
-/* Below is the function that will be called when an interrupt is triggered. */
+/* time4int */
 void handle_interrupt(unsigned cause) 
 {}
 
-/* Add your code here for initializing interrupts. */
+/* time4timer */
 void labinit(void)
 {}
 
 void set_leds(int led_mask){
 
-  volatile int *leds = (volatile int *) 0x04000000; // manages the 10 LEDs, 1 lights up
-  *leds = led_mask & 0x3FF; // 0011 1111 1111 10 leds 
-
+  volatile int *leds = (volatile int *) 0x04000000; // 0x04000000 hardware address to LEDs, leds are a pointer to that address.
+  *leds = led_mask & 0x3FF; // Keep the ten lowest bits and write them to the LED register.
 }
 
 void set_displays(int display_number, int value){
-// 0 lights up, digits[2] => 0x24 = 0 010 0100
+// Digits[0] on the display is 0x40, digits[2] => 0x24 = 0 010 0100 (segment patterns)
   int digits[10] = {
     0x40, 0x79, 0x24, 0x30, 0x19, 
     0x12, 0x02, 0x78, 0x00, 0x10 
   };
-  
+  // Find the address of the selected display, each display is 0x10 bytes apart.
+  // Display 0: 0x04000050 is the right most
+  // Display 1: 0x04000060
+  // Display 5: 0x040000A0 is the left most
   volatile int *display = (volatile int *)(0x04000050 + display_number * 0x10);
-  *display = digits[value];
+  *display = digits[value]; // Write the segment pattern for the requested digit to that display.
 
 }
 
 int get_sw(void){
-
   volatile int *switches = (volatile int *) 0x04000010;  // *switches reads hardwareregister
   return *switches & 0x3FF; // & 0x3FF saves only the 10 lowest bits
 

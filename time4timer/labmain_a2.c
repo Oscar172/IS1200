@@ -4,8 +4,6 @@
 
    For copyright and licensing, see file COPYING */
 
-
-/* Below functions are external and found in other files. */
 extern void print(const char*);
 extern void print_dec(unsigned int);
 extern void display_string(char*);
@@ -19,24 +17,19 @@ int timeoutcount = 0;
 char textstring[] = "text, more text, and even more text!";
 
 void update_time(void){
-  
-  //Reads minutes and hours from mytime.
   int minutes = ((mytime >> 12) & 0xF) * 10 + ((mytime >> 8) & 0xF);
 
   int hours = ((mytime >> 20) & 0xF) * 10 + ((mytime >> 16) & 0xF);
 
-  tick(&mytime); //tick(&mytime);
+  tick(&mytime);
 
-  //Tick resets mytime when seconds > 59.
   if (mytime == 0) {
     minutes++;
 
-    if (minutes == 60) { // if minutes each 60, we "roll" over to the next hour
-      minutes = 0;     // reset the minutes
-      hours = (hours + 1) % 24;  // increase hours, when 24 % 24 = 0 -> (23:59:59 -> 00:00:00)
+    if (minutes == 60) {
+      minutes = 0;
+      hours = (hours + 1) % 24;
     }
-
-    // Store hours and minutes; seconds are now 00.
     mytime = ((hours / 10) << 20) | ((hours % 10) << 16) | ((minutes / 10) << 12) | ((minutes % 10) << 8);
   }
 }
