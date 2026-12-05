@@ -14,7 +14,7 @@ extern void tick(int*);
 extern void delay(int);
 extern int nextprime( int );
 
-int mytime = 0x5957;
+int mytime = 0x5957; // starts at 00:59:57
 char textstring[] = "text, more text, and even more text!";
 
 void update_time(void)
